@@ -1,9 +1,9 @@
 // 영단어 암기 게임 – 오프라인용 서비스 워커 (빌드할 때 vite.config.ts가 sw.js로 만듦)
-const CACHE = 'vocacat2-ad330aecbe97'
+const CACHE = 'vocacat2-70075f108cce'
 const FILES = [
   "./",
   "./assets/index-Bn3BTi4q.css",
-  "./assets/index-CUxpgS_q.js",
+  "./assets/index-PB4xb3LK.js",
   "./data/examples-elementary.json",
   "./data/examples-high.json",
   "./data/examples-middle.json",
