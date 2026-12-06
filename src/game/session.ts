@@ -24,20 +24,21 @@ function seededShuffle<T>(arr: T[], seedText: string): T[] {
 }
 
 // ---------- 날짜별·회차별 단어 정하기 ----------
-// 한 회에 50개: 복습 단어를 먼저 채우고(틀린 횟수 많은 순 → 오래전에 본 순), 남는 자리에 새 단어
-// 복습 단어 = 오늘 이전에 공부했고 아직 '아는 단어'가 아닌 단어
+// 한 회에 50개: 복습 단어를 먼저 채우고(오래전에 본 순 → 틀린 횟수 많은 순), 남는 자리에 새 단어
+// 복습 단어 = 공부한 적 있고 1단계에서 '아는 단어'로 거르지 않은 단어 전부
+//   (2·3·4단계에서 맞혔어도 '아는 단어'가 아님. 오늘 앞 회차에서 본 단어도 다음 회차 1단계부터 다시 나옴)
 // 새 단어 = 한 번도 공부하지 않은 단어(단어장의 정해진 순서)
-// exclude = 오늘 앞 회차에 나온 단어(같은 날 다시 나오지 않게)
+// exclude = 오늘 앞 회차에 나온 단어: 새 단어로는 다시 뽑지 않음(모르는 단어는 복습으로 다시 나옴)
 export async function planToday(db: VocabularyDB, wordbookId = currentWordbookId(), date = today(), round = 1, exclude: string[] = []) {
   const all = await bookWordIds(db, wordbookId)
   const progress = await db.learningProgress.where('wordbook_id').equals(wordbookId).toArray()
   const seen = new Set(progress.map(p => p.word_id)); const ex = new Set(exclude)
-  const review = progress
-    .filter(p => !p.known && p.last_studied_at && p.last_studied_at < date && !ex.has(p.word_id))
-    .sort((a, b) => (b.wrong_count - a.wrong_count) || (a.last_studied_at ?? '').localeCompare(b.last_studied_at ?? '') || a.word_id.localeCompare(b.word_id))
+  const unknown = progress.filter(p => !p.known && p.last_studied_at)
+  const review = [...unknown]
+    .sort((a, b) => (a.last_studied_at ?? '').localeCompare(b.last_studied_at ?? '') || (b.wrong_count - a.wrong_count) || a.word_id.localeCompare(b.word_id))
     .slice(0, WORDS_PER_ROUND).map(p => p.word_id)
   const fresh = seededShuffle(all, `NEW-${wordbookId}`).filter(id => !seen.has(id) && !ex.has(id)).slice(0, WORDS_PER_ROUND - review.length)
-  const waiting = progress.filter(p => !p.known && p.last_studied_at && p.last_studied_at < date && !ex.has(p.word_id)).length
+  const waiting = unknown.length
   return { review, fresh, waiting, word_ids: seededShuffle([...review, ...fresh], sessionId(date, wordbookId, round)) }
 }
 

@@ -33,7 +33,7 @@ export async function getHomeStats(db: VocabularyDB, wordbookId = currentWordboo
     totalWords,
     todayWords: studiedToday.size,
     knownWords: progress.filter(p => p.known).length,
-    reviewWords: progress.filter(p => !p.known && !!p.last_studied_at && p.last_studied_at < t).length, // 오늘 이전에 공부했고 아직 모르는 단어 = 오늘 복습 대상
+    reviewWords: progress.filter(p => !p.known && !!p.last_studied_at).length, // 1단계에서 거르지 않은 단어 = 다음 학습 때 1단계부터 다시 나올 복습 대상
     lastDate,
   };
 }
